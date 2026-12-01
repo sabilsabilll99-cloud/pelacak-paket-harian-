@@ -57,7 +57,7 @@ async function create() {
   try {
     const g = await createGroup(val)
     name.value = ''
-    await router.push(`/group/${g.id}`)
+    await router.push(`/groups/${g.id}`)
   } catch {
     error.value = 'Gagal membuat sesi pengiriman baru.'
   } finally {
@@ -130,7 +130,7 @@ onMounted(load)
           v-for="g in visible"
           :key="g.id"
           class="cursor-pointer transition hover:border-primary"
-          @click="router.push(`/group/${g.id}`)"
+          @click="router.push(`/groups/${g.id}`)"
         >
           <div class="flex items-center justify-between gap-3">
             <div class="min-w-0 flex-1">
