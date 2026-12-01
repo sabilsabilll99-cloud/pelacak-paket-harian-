@@ -33,14 +33,14 @@ const initials = (n: string) =>
     .map((w) => w[0]?.toUpperCase())
     .join('')
 
-const dayLabel = (t: string | number) =>
+const dayLabel = (t: number) =>
   new Date(t).toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   })
-const timeLabel = (t: string | number) =>
+const timeLabel = (t: number) =>
   new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
 
 const items = computed(() =>
