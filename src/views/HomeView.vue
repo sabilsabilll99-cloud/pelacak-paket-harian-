@@ -25,12 +25,12 @@ const visible = computed(() => {
     sort.value === 'name'
       ? a.name.localeCompare(b.name)
       : sort.value === 'newest'
-        ? b.createdAt - a.createdAt
-        : a.createdAt - b.createdAt,
+        ? new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        : new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   )
 })
 
-const formatDate = (t: number) =>
+const formatDate = (t: string | number) =>
   new Date(t).toLocaleDateString('id-ID', {
     day: 'numeric',
     month: 'short',
