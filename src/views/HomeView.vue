@@ -24,62 +24,69 @@ const visible = computed(() => {
   return list.sort((a, b) =>
     sort.value === 'name'
       ? a.name.localeCompare(b.name)
-      : sort.value === 'oldest'
-        ? a.createdAt.localeCompare(b.createdAt)
-        : b.createdAt.localeCompare(a.createdAt),
+      : sort.value === 'newest'
+        ? b.createdAt - a.createdAt
+        : a.createdAt - b.createdAt,
   )
 })
+
+const formatDate = (t: number) =>
+  new Date(t).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
 
 async function load() {
   loading.value = true
   error.value = ''
   try {
     groups.value = await listGroups()
-  } catch (e) {
-    error.value = (e as Error).message
+  } catch {
+    error.value = 'Gagal memuat daftar sesi pengiriman.'
   } finally {
     loading.value = false
   }
 }
 
-async function submit() {
-  const value = name.value.trim()
-  if (!value) return
+async function create() {
+  const val = name.value.trim()
+  if (!val || creating.value) return
   creating.value = true
   error.value = ''
   try {
-    const group = await createGroup(value)
+    const g = await createGroup(val)
     name.value = ''
-    await router.push({ name: 'chat', params: { id: group.id } })
-  } catch (e) {
-    error.value = (e as Error).message
+    await router.push(`/group/${g.id}`)
+  } catch {
+    error.value = 'Gagal membuat sesi pengiriman baru.'
   } finally {
     creating.value = false
   }
 }
 
-const fmt = (iso: string) =>
-  new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-
 onMounted(load)
 </script>
 
 <template>
-  <div class="space-y-8">
+  <div class="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div>
+      <h1 class="text-2xl font-bold">📦 Pelacak Paket Harian</h1>
+      <p class="text-sm text-muted">
+        Catat rute pengiriman, paket COD, dan kendala retur harian dengan cepat.
+      </p>
+    </div>
+
     <UCard>
-      <template #header>
-        <h1 class="font-semibold">Buat group chat baru</h1>
-      </template>
-      <form class="flex gap-2" @submit.prevent="submit">
+      <form class="flex gap-2" @submit.prevent="create">
         <UInput
           v-model="name"
           class="flex-1"
-          placeholder="Nama group"
           :maxlength="60"
-          aria-label="Nama group"
+          placeholder="Nama Sesi / Rute (misal: Senin 1 Des - Rute Pasar)"
         />
         <UButton type="submit" icon="i-lucide-plus" :loading="creating" :disabled="!name.trim()">
-          Buat
+          Buat Sesi
         </UButton>
       </form>
     </UCard>
@@ -88,56 +95,58 @@ onMounted(load)
       v-if="error"
       color="error"
       variant="subtle"
-      icon="i-lucide-circle-alert"
+      icon="i-lucide-triangle-alert"
       :title="error"
-      :actions="[{ label: 'Coba lagi', color: 'error', variant: 'outline', onClick: load }]"
-    />
+    >
+      <template #actions>
+        <UButton size="xs" color="error" variant="outline" @click="load">Coba lagi</UButton>
+      </template>
+    </UAlert>
 
-    <section class="space-y-3" aria-labelledby="list-title">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="list-title" class="font-semibold">
-          Daftar group chat
-          <UBadge v-if="!loading" :label="String(groups.length)" variant="subtle" color="neutral" />
-        </h2>
-        <div class="flex gap-2">
-          <UInput
-            v-model="search"
-            icon="i-lucide-search"
-            placeholder="Cari group…"
-            aria-label="Cari group"
-          />
-          <USelect v-model="sort" :items="sortItems" class="w-36" aria-label="Urutkan" />
-        </div>
+    <div class="flex flex-col gap-3">
+      <div class="flex gap-2">
+        <UInput
+          v-model="search"
+          class="flex-1"
+          icon="i-lucide-search"
+          placeholder="Cari tanggal atau rute pengiriman..."
+        />
+        <USelect v-model="sort" :items="sortItems" class="w-36" />
       </div>
 
       <div v-if="loading" class="space-y-2">
         <USkeleton v-for="i in 3" :key="i" class="h-16 w-full" />
       </div>
-      <UEmpty
-        v-else-if="!groups.length"
-        icon="i-lucide-message-square-plus"
-        title="Belum ada group chat"
-        description="Buat group pertama kamu di atas."
-      />
+
       <UEmpty
         v-else-if="!visible.length"
-        icon="i-lucide-search-x"
-        title="Tidak ada hasil"
-        :description="`Tidak ada group yang cocok dengan “${search}”.`"
+        icon="i-lucide-package"
+        title="Belum ada sesi pengiriman"
+        description="Buat sesi atau rute pengiriman baru di kotak atas untuk mulai mencatat paket."
       />
-      <ul v-else class="space-y-2">
-        <li v-for="g in visible" :key="g.id">
-          <RouterLink
-            :to="{ name: 'chat', params: { id: g.id } }"
-            class="flex items-center gap-3 rounded-lg border border-default bg-default p-4 transition hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            <UIcon name="i-lucide-users" class="size-5 text-primary" />
-            <span class="flex-1 truncate font-medium">{{ g.name }}</span>
-            <span class="text-xs text-muted">{{ fmt(g.createdAt) }}</span>
-            <UIcon name="i-lucide-chevron-right" class="size-4 text-muted" />
-          </RouterLink>
-        </li>
-      </ul>
-    </section>
+
+      <div v-else class="grid gap-2">
+        <UCard
+          v-for="g in visible"
+          :key="g.id"
+          class="cursor-pointer transition hover:border-primary"
+          @click="router.push(`/group/${g.id}`)"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-semibold">{{ g.name }}</p>
+              <p class="text-xs text-muted">Dibuat: {{ formatDate(g.createdAt) }}</p>
+            </div>
+            <UButton
+              icon="i-lucide-chevron-right"
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              aria-label="Buka sesi"
+            />
+          </div>
+        </UCard>
+      </div>
+    </div>
   </div>
 </template>

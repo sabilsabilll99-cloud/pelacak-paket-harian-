@@ -14,7 +14,12 @@ const group = ref<Group | null>(null)
 const notFound = ref(false)
 const loadError = ref(false)
 const joined = ref(false)
-const draft = ref('')
+
+const resiPenerima = ref('')
+const statusPaket = ref('✅ Terkirim')
+const catatan = ref('')
+const statusOptions = ['✅ Terkirim', '💵 COD Lunas', '⚠️ Retur / Gagal', '⏳ Pending']
+
 const list = ref<HTMLElement | null>(null)
 const unseen = ref(0)
 
@@ -51,7 +56,7 @@ const items = computed(() =>
 
 const banner = computed(() => {
   if (status.value === 'reconnecting') return 'Koneksi terputus. Menyambung ulang…'
-  if (status.value === 'connecting') return 'Menyambungkan…'
+  if (status.value === 'connecting') return 'Menyambungkan ke server…'
   return ''
 })
 
@@ -82,14 +87,15 @@ function join() {
 }
 
 function submit() {
-  const text = draft.value.trim()
-  if (text && send(text)) draft.value = ''
-}
+  const target = resiPenerima.value.trim()
+  if (!target) return
+  const ket = catatan.value.trim() ? `\nCatatan: ${catatan.value.trim()}` : ''
+  const formattedText = `[${statusPaket.value}] ${target}${ket}`
 
-function onEnter(e: KeyboardEvent) {
-  if (e.shiftKey || e.isComposing) return
-  e.preventDefault()
-  submit()
+  if (send(formattedText)) {
+    resiPenerima.value = ''
+    catatan.value = ''
+  }
 }
 
 onMounted(async () => {
@@ -106,18 +112,18 @@ onMounted(async () => {
   <UEmpty
     v-if="notFound || loadError"
     icon="i-lucide-triangle-alert"
-    :title="notFound ? 'Group tidak ditemukan' : 'Gagal memuat group'"
-    :actions="[{ label: 'Kembali ke daftar', to: '/', icon: 'i-lucide-arrow-left' }]"
+    :title="notFound ? 'Sesi pengiriman tidak ditemukan' : 'Gagal memuat sesi pengiriman'"
+    :actions="[{ label: 'Kembali ke daftar sesi', to: '/', icon: 'i-lucide-arrow-left' }]"
   />
   <USkeleton v-else-if="!group" class="h-48 w-full" />
 
   <UCard v-else-if="!joined" class="mx-auto mt-8 w-full max-w-md">
     <template #header>
-      <p class="text-sm text-muted">Masuk ke group</p>
+      <p class="text-sm text-muted">Masuk ke sesi pengiriman</p>
       <h1 class="text-lg font-semibold">{{ group.name }}</h1>
     </template>
     <form class="space-y-4" @submit.prevent="join">
-      <UFormField label="Nama kamu" help="Tanpa login. Nama disimpan di perangkat ini.">
+      <UFormField label="Nama Petugas / Kurir" help="Tanpa login. Nama disimpan di perangkat ini.">
         <UInput v-model="username" class="w-full" :maxlength="30" autofocus>
           <template #trailing>
             <UButton
@@ -135,7 +141,7 @@ onMounted(async () => {
         <UButton to="/" color="neutral" variant="outline" icon="i-lucide-arrow-left">
           Kembali
         </UButton>
-        <UButton type="submit" block>Masuk</UButton>
+        <UButton type="submit" block>Mulai Catat Paket</UButton>
       </div>
     </form>
   </UCard>
@@ -149,8 +155,8 @@ onMounted(async () => {
         variant="ghost"
         aria-label="Kembali"
       />
-      <h1 class="flex-1 truncate font-semibold">{{ group.name }}</h1>
-      <UBadge icon="i-lucide-circle" color="success" variant="subtle" :label="`${online} online`" />
+      <h1 class="flex-1 truncate font-semibold">📦 {{ group.name }}</h1>
+      <UBadge icon="i-lucide-circle" color="success" variant="subtle" :label="`${online} aktif`" />
     </div>
 
     <UAlert
@@ -168,11 +174,11 @@ onMounted(async () => {
         class="h-full overflow-y-auto rounded-lg border border-default bg-muted/40 p-3"
         role="log"
         aria-live="polite"
-        aria-label="Pesan"
+        aria-label="Log Paket"
         @scroll="atBottom() && (unseen = 0)"
       >
         <p v-if="!items.length" class="py-10 text-center text-sm text-muted">
-          Belum ada pesan. Mulai percakapan!
+          Belum ada catatan paket pada sesi ini. Tambahkan paket di formulir bawah!
         </p>
         <template v-for="{ m, day, head } in items" :key="m.id">
           <div v-if="day" class="my-3 flex justify-center">
@@ -192,7 +198,7 @@ onMounted(async () => {
             </span>
             <span v-else class="size-8 shrink-0" />
             <div
-              class="flex max-w-[80%] flex-col"
+              class="flex max-w-[85%] flex-col"
               :class="m.author === username ? 'items-end' : ''"
             >
               <span v-if="head" class="mb-0.5 text-xs text-muted">{{ m.author }}</span>
@@ -216,29 +222,36 @@ onMounted(async () => {
         class="absolute bottom-3 left-1/2 -translate-x-1/2 shadow"
         size="sm"
         icon="i-lucide-arrow-down"
-        :label="`${unseen} pesan baru`"
+        :label="`${unseen} catatan baru`"
         @click="toBottom"
       />
     </div>
 
-    <form class="flex items-end gap-2" @submit.prevent="submit">
-      <UTextarea
-        v-model="draft"
-        class="flex-1"
-        :rows="1"
-        autoresize
-        :maxrows="5"
-        :maxlength="2000"
-        placeholder="Tulis pesan… (Enter kirim, Shift+Enter baris baru)"
-        aria-label="Pesan"
-        @keydown.enter="onEnter"
-      />
-      <UButton
-        type="submit"
-        icon="i-lucide-send"
-        aria-label="Kirim"
-        :disabled="status !== 'open' || !draft.trim()"
-      />
-    </form>
+    <UCard class="shrink-0">
+      <form class="flex flex-col gap-2" @submit.prevent="submit">
+        <div class="flex flex-col gap-2 sm:flex-row">
+          <USelect v-model="statusPaket" :items="statusOptions" class="sm:w-44" />
+          <UInput
+            v-model="resiPenerima"
+            class="flex-1"
+            placeholder="No. Resi / Nama Penerima (misal: SPX123 - Pak Budi)"
+          />
+        </div>
+        <div class="flex gap-2">
+          <UInput
+            v-model="catatan"
+            class="flex-1"
+            placeholder="Catatan kendala / nominal COD (opsional)"
+          />
+          <UButton
+            type="submit"
+            icon="i-lucide-send"
+            :disabled="status !== 'open' || !resiPenerima.trim()"
+          >
+            Catat
+          </UButton>
+        </div>
+      </form>
+    </UCard>
   </div>
 </template>
