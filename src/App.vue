@@ -7,7 +7,7 @@
         <div class="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
           <RouterLink to="/" class="flex items-center gap-2 font-semibold">
             <UIcon name="i-lucide-messages-square" class="size-5 text-primary" />
-            Group Chat
+            pelacak paket
           </RouterLink>
           <UColorModeButton aria-label="Ganti tema" />
         </div>
