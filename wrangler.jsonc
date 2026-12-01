@@ -10,7 +10,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "group-chat",
+      "database_name": "grup-chat",
       "database_id": "83d8d1f1-9f43-49ea-ac63-374d248d8458e",
       "migrations_dir": "drizzle"
     }
