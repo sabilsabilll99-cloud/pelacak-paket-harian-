@@ -10,8 +10,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "grup-chat",
-      "database_id": "b4e02c13-3535-4d9a-b351-9d1eec4bb94d",
+      "database_name": "pelacak paket-harian",
+      "database_id": "c1da287f-2de0-41d5-a197-d0f62dcd1563",
       "migrations_dir": "drizzle"
     }
   ],
